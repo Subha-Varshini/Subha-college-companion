@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Campus Companion</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef5ff;
+            margin: 0;
+            color: #24344d;
+        }
+
+        header {
+            background: #4d83d1;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 15px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 3px 10px #d5e2f3;
+        }
+
+        h2 {
+            color: #4d83d1;
+        }
+
+        input, textarea, button {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            border: 1px solid #ccd9eb;
+        }
+
+        button {
+            background: #4d83d1;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .task {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+        }
+
+        .task span {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .task input {
+            width: auto;
+        }
+
+        .delete {
+            background: #e66b75;
+        }
+
+        .progress {
+            background: #dce8f8;
+            height: 18px;
+            border-radius: 10px;
+        }
+
+        .progress-bar {
+            background: #4d83d1;
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Campus Companion</h1>
+    <p>Your Personal Student Dashboard</p>
+</header>
+
+<div class="container">
+    <div class="dashboard">
+
+        <div class="card">
+            <h2>Today's Timetable</h2>
+            <p>9:00 AM - Mathematics</p>
+            <p>10:00 AM - Physics</p>
+            <p>11:00 AM - Programming</p>
+            <p>1:00 PM - Electronics</p>
+        </div>
+
+        <div class="card">
+            <h2>Assignment Tracker</h2>
+            <input id="taskInput" placeholder="Enter assignment">
+            <button onclick="addTask()">Add</button>
+            <ul id="taskList"></ul>
+        </div>
+
+        <div class="card">
+            <h2>Study Progress</h2>
+            <p id="progressText">0% completed</p>
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Exam Countdown</h2>
+            <input type="date" id="examDate">
+            <button onclick="saveExam()">Set Date</button>
+            <p id="countdown">Select your exam date</p>
+        </div>
+
+        <div class="card">
+            <h2>Quick Notes</h2>
+            <textarea id="notes" rows="5"
+                placeholder="Write your notes here"></textarea>
+            <br>
+            <button onclick="saveNotes()">Save Notes</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    function addTask() {
+        let input = document.getElementById("taskInput");
+        let name = input.value.trim();
+
+        if (name === "") {
+            alert("Enter an assignment");
+            return;
+        }
+
+        tasks.push({ name: name, completed: false });
+        input.value = "";
+
+        saveTasks();
+        displayTasks();
+    }
+
+    function displayTasks() {
+        let list = document.getElementById("taskList");
+        list.innerHTML = "";
+
+        tasks.forEach(function(task, index) {
+            let li = document.createElement("li");
+            li.className = "task";
+
+            let checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = task.completed;
+
+            checkbox.onchange = function() {
+                tasks[index].completed = checkbox.checked;
+                saveTasks();
+                displayTasks();
+            };
+
+            let span = document.createElement("span");
+            span.textContent = task.name;
+
+            if (task.completed) {
+                span.style.textDecoration = "line-through";
+            }
+
+            let button = document.createElement("button");
+            button.textContent = "Delete";
+            button.className = "delete";
+
+            button.onclick = function() {
+                tasks.splice(index, 1);
+                saveTasks();
+                displayTasks();
+            };
+
+            li.appendChild(checkbox);
+            li.appendChild(span);
+            li.appendChild(button);
+            list.appendChild(li);
+        });
+
+        updateProgress();
+    }
+
+    function saveTasks() {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function updateProgress() {
+        let completed = tasks.filter(
+            task => task.completed
+        ).length;
+
+        let percentage = tasks.length === 0 ? 0 :
+            Math.round(completed / tasks.length * 100);
+
+        document.getElementById("progressText").textContent =
+            percentage + "% completed";
+
+        document.getElementById("progressBar").style.width =
+            percentage + "%";
+    }
+
+    function saveNotes() {
+        let notes = document.getElementById("notes").value;
+        localStorage.setItem("notes", notes);
+        alert("Notes saved!");
+    }
+
+    function saveExam() {
+        let date = document.getElementById("examDate").value;
+
+        if (date === "") {
+            alert("Select an exam date");
+            return;
+        }
+
+        localStorage.setItem("examDate", date);
+        showCountdown();
+    }
+
+    function showCountdown() {
+        let date = localStorage.getItem("examDate");
+
+        if (!date) return;
+
+        document.getElementById("examDate").value = date;
+
+        let today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        let exam = new Date(date);
+        exam.setHours(0, 0, 0, 0);
+
+        let days = Math.ceil(
+            (exam - today) / (1000 * 60 * 60 * 24)
+        );
+
+        let result = document.getElementById("countdown");
+
+        if (days > 0) {
+            result.textContent = days + " days left!";
+        } else if (days === 0) {
+            result.textContent = "Exam is today!";
+        } else {
+            result.textContent = "Exam date has passed";
+        }
+    }
+
+    document.getElementById("notes").value =
+        localStorage.getItem("notes") || "";
+
+    displayTasks();
+    showCountdown();
+</script>
+
+</body>
+</html>
